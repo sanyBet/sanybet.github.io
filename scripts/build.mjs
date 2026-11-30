@@ -1,0 +1,61 @@
+// Copies src/ to dist/ and renders a static fallback of the profile into index.html,
+// so crawlers, link previews and visitors without JavaScript still get the full content.
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SRC_DIR = join(ROOT, 'src');
+const DIST_DIR = join(ROOT, 'dist');
+const STATIC_MARKER = '<!--STATIC-->';
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (value) => String(value).replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+
+function loadProfile() {
+  const sandbox = { window: {} };
+  vm.runInNewContext(readFileSync(join(SRC_DIR, 'assets', 'data.js'), 'utf8'), sandbox, { filename: 'data.js' });
+  if (!sandbox.window.PROFILE) throw new Error('src/assets/data.js did not define window.PROFILE');
+  return sandbox.window.PROFILE;
+}
+
+const externalLink = (href, text) => `<a href="${esc(href)}" rel="noopener">${esc(text)}</a>`;
+
+function renderProject(project) {
+  const title = project.href ? externalLink(project.href, project.title) : esc(project.title);
+  const points = project.points.length ? `<ul>${project.points.map((point) => `<li>${esc(point)}</li>`).join('')}</ul>` : '';
+  return `<h3 id="${esc(project.slug)}">${title}</h3>
+<p class="dim">${esc(project.year)}, ${esc(project.status)}, ${esc(project.stack.join(', '))}</p>
+<p>${esc(project.summary)}</p>${points}`;
+}
+
+function renderStatic(profile) {
+  const links = profile.links.map((link) => externalLink(link.href, link.label)).join(' | ');
+  const groups = profile.groups.map((group) => `<h2># ${esc(group.label.toLowerCase())}</h2>
+${profile.projects.filter((project) => project.group === group.id).map(renderProject).join('\n')}`).join('\n');
+  const background = profile.background.map((entry) =>
+    `<dt>${esc(entry.when)}</dt><dd>${esc(entry.what)} <span class="dim">${esc(entry.where)}</span></dd>`).join('');
+  return `<div class="static">
+<header class="hero"><img src="assets/avatar-punk.svg" width="112" height="112" alt="Pixel-art portrait of ${esc(profile.name)}">
+<div><h1>${esc(profile.name)} <span lang="zh">${esc(profile.nameZh)}</span></h1>
+<p class="role">${esc(profile.role)}<br><span class="dim">${esc(profile.affiliation)}</span></p>
+<p class="links"><span class="amber">${esc(profile.ens)}</span> | ${links}</p></div></header>
+<p class="tagline">${esc(profile.tagline)}</p>
+${profile.bio.map((text) => `<p>${esc(text)}</p>`).join('\n')}
+${groups}
+<h2># background</h2><dl class="kv">${background}</dl>
+</div>`;
+}
+
+function build() {
+  const profile = loadProfile();
+  rmSync(DIST_DIR, { recursive: true, force: true });
+  cpSync(SRC_DIR, DIST_DIR, { recursive: true });
+  const template = readFileSync(join(SRC_DIR, 'index.html'), 'utf8');
+  if (!template.includes(STATIC_MARKER)) throw new Error(`src/index.html is missing the ${STATIC_MARKER} marker`);
+  writeFileSync(join(DIST_DIR, 'index.html'), template.replace(STATIC_MARKER, renderStatic(profile)));
+  writeFileSync(join(DIST_DIR, '.nojekyll'), '');
+  console.log(`built dist/ for ${profile.ens}: ${profile.projects.length} projects`);
+}
+
+build();

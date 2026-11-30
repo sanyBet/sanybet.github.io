@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://ethereum-rpc.publicnode.com; base-uri 'none'; form-action 'none'">
+<title>Hao Yang (杨豪) | create2.eth</title>
+<meta name="description" content="Hao Yang: PhD student in cryptography and blockchain. DeFi security measurement, MEV, low-latency on-chain systems, agent tooling.">
+<meta property="og:title" content="Hao Yang (杨豪) | create2.eth">
+<meta property="og:description" content="I measure how DeFi protocols fail, and build the low-latency systems that trade on them.">
+<meta property="og:image" content="https://create2.eth.limo/assets/avatar-punk.png">
+<meta property="og:type" content="profile">
+<meta property="og:url" content="https://create2.eth.limo/">
+<meta name="theme-color" content="#1a1c2b">
+<link rel="icon" type="image/svg+xml" href="assets/avatar-punk.svg">
+<link rel="stylesheet" href="assets/terminal.css">
+</head>
+<body>
+<div class="panes">
+  <nav class="pane tree" aria-label="Files">
+    <details id="tree-box" open><summary><span>~/create2.eth</span><span id="file-count"></span></summary><div id="tree"></div></details>
+  </nav>
+  <main class="pane" id="main">
+    <div class="view" id="view"><!--STATIC--></div>
+    <noscript><p class="dim tip">File navigation and the command prompt need JavaScript. Everything is listed above.</p></noscript>
+  </main>
+  <aside class="pane side" aria-label="Chain head and contact">
+    <h2>cast block latest</h2><div id="side-block"></div>
+    <h2>cast resolve-name --records</h2><dl class="kv" id="side-records"></dl>
+  </aside>
+</div>
+<div class="hint" id="hint" hidden></div>
+<form class="prompt" id="prompt">
+  <label for="cli" id="prompt-label"></label>
+  <input id="cli" aria-label="Command" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type help, or click a file" enterkeyhint="go">
+</form>
+<div class="status">
+  <nav class="wins" id="wins" aria-label="Sections"></nav>
+  <div class="right"><span id="head"></span><span class="sep">|</span><span id="clock"></span></div>
+</div>
+<p class="sr-only" role="status" id="announce"></p>
+<script src="assets/data.js"></script>
+<script src="assets/terminal.js"></script>
+</body>
+</html>

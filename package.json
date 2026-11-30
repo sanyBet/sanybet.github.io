@@ -1,0 +1,11 @@
+{
+  "name": "create2-eth-profile",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs && node scripts/check.mjs",
+    "preview": "node scripts/build.mjs && python3 -m http.server 4173 --directory dist"
+  }
+}

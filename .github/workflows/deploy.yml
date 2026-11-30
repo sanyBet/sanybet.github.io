@@ -1,0 +1,68 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build and check
+        run: npm run check
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          include-hidden-files: true
+
+  # HTTPS mirror, kept so the site stays reachable if the eth.limo gateway is down.
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  # Pins dist/ to two IPFS providers and points the ENS contenthash at the new CID.
+  # Skipped until the OMNIPIN_ENS repository variable is set (see docs/guides/deploy.md).
+  ens:
+    needs: build
+    if: vars.OMNIPIN_ENS != ''
+    runs-on: ubuntu-latest
+    environment: ens
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: Pin to IPFS and update contenthash
+        run: npx --yes omnipin@4.0.1 deploy dist --strict --providers=Pinata,Filebase --ens "$OMNIPIN_ENS"
+        env:
+          OMNIPIN_ENS: ${{ vars.OMNIPIN_ENS }}
+          OMNIPIN_PINATA_TOKEN: ${{ secrets.OMNIPIN_PINATA_TOKEN }}
+          OMNIPIN_FILEBASE_TOKEN: ${{ secrets.OMNIPIN_FILEBASE_TOKEN }}
+          OMNIPIN_PK: ${{ secrets.OMNIPIN_PK }}

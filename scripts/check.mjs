@@ -1,0 +1,63 @@
+// Verifies the built site: every project is present without JavaScript, the CSP is strict,
+// and nothing loads from a third-party origin except the one allowed RPC endpoint.
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+
+const DIST_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+const ALLOWED_ORIGIN = 'https://ethereum-rpc.publicnode.com';
+const MAX_SITE_BYTES = 500 * 1024;
+const failures = [];
+const expect = (condition, message) => { if (!condition) failures.push(message); };
+
+const html = readFileSync(join(DIST_DIR, 'index.html'), 'utf8');
+const sandbox = { window: {} };
+vm.runInNewContext(readFileSync(join(DIST_DIR, 'assets', 'data.js'), 'utf8'), sandbox);
+const profile = sandbox.window.PROFILE;
+
+// normal path: static content is complete
+profile.projects.forEach((project) => {
+  expect(html.includes(`id="${project.slug}"`), `static fallback is missing project ${project.slug}`);
+  expect(/^0x[0-9a-f]{64}$/.test(project.hash), `project ${project.slug} has a malformed hash`);
+  expect(profile.groups.some((group) => group.id === project.group), `project ${project.slug} has unknown group ${project.group}`);
+});
+expect(html.includes(profile.ens), `index.html does not mention ${profile.ens}`);
+expect(!html.includes('<!--STATIC-->'), 'static marker was not replaced');
+
+// security: strict CSP, no inline code, escaped content
+const csp = (html.match(/Content-Security-Policy" content="([^"]+)"/) || [])[1] || '';
+expect(csp.includes("script-src 'self'") && csp.includes("style-src 'self'"), 'CSP must restrict scripts and styles to self');
+expect(!csp.includes('unsafe-inline') && !csp.includes('unsafe-eval'), 'CSP must not allow unsafe-inline or unsafe-eval');
+expect(!/<script(?![^>]*\bsrc=)/.test(html), 'index.html contains an inline script');
+expect(!/<style\b|\sstyle="/.test(html), 'index.html contains inline styles, which the CSP blocks');
+expect(!/\son[a-z]+="/.test(html), 'index.html contains an inline event handler');
+
+// boundary: no third-party origins anywhere in shipped text files, required assets exist, size budget
+let totalBytes = 0;
+const walk = (dir) => readdirSync(dir).forEach((name) => {
+  const path = join(dir, name);
+  if (statSync(path).isDirectory()) return walk(path);
+  totalBytes += statSync(path).size;
+  if (!/\.(html|css|js)$/.test(name)) return undefined;
+  const text = readFileSync(path, 'utf8');
+  expect(!/fonts\.googleapis|fonts\.gstatic|cdn\./.test(text), `${name} references a third-party CDN`);
+  if (name.endsWith('.html')) {
+    expect(!/<(script|img|link)\b[^>]*\b(src|href)="https?:/.test(text), `${name} loads a resource from another origin`);
+  } else if (name !== 'data.js') {
+    (text.match(/https:\/\/[^\s"'`)<]+/g) || []).forEach((url) => {
+      expect(url.startsWith(ALLOWED_ORIGIN) || url.includes('w3.org'), `${name} references unexpected origin ${url}`);
+    });
+  }
+  return undefined;
+});
+walk(DIST_DIR);
+['assets/terminal.css', 'assets/terminal.js', 'assets/avatar-punk.svg', 'assets/fonts/martian-mono-latin.woff2', '.nojekyll']
+  .forEach((file) => expect(existsSync(join(DIST_DIR, file)), `missing ${file}`));
+expect(totalBytes < MAX_SITE_BYTES, `site is ${totalBytes} bytes, over the ${MAX_SITE_BYTES} budget`);
+
+if (failures.length) {
+  console.error(failures.map((message) => `FAIL ${message}`).join('\n'));
+  process.exit(1);
+}
+console.log(`ok: ${profile.projects.length} projects, ${totalBytes} bytes, CSP strict`);
