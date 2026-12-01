@@ -39,6 +39,8 @@
   // Background text is a string or a list of plain strings and { text, href } links.
   const rich = (value) => [].concat(value).map((part) => (typeof part === 'string' ? esc(part)
     : `<a href="${esc(part.href)}" target="_blank" rel="noopener">${esc(part.text)}</a>`)).join('');
+  // The nickname in parentheses sits closer to the first name than a full monospace space allows.
+  const headingName = (name) => esc(name).replace(/ (\([^)]*\))/, '<span class="aka">$1</span>');
   const linkList = () => profile.links.map((link) =>
     `<a href="${esc(link.href)}" target="_blank" rel="noopener">${esc(link.label.toLowerCase())}</a>`).join('<span class="dim"> | </span>');
 
@@ -58,9 +60,10 @@
       `<dt>${esc(entry.when)}</dt><dd>${esc(entry.what)} <span class="dim">${rich(entry.where)}</span></dd>`).join('');
     return `${echo('cat README.md')}
       <header class="hero"><img src="assets/avatar-punk.svg" width="112" height="112" alt="Pixel-art portrait of ${esc(profile.name)}">
-        <div><h1>${esc(profile.name)}</h1>
+        <div><h1>${headingName(profile.name)}</h1>
         <p class="role">${esc(profile.role)}<br><span class="dim">${esc(profile.affiliation)}</span></p>
         <p class="links"><a class="amber" href="${esc(profile.ensHref)}" target="_blank" rel="noopener">${esc(profile.ens)}</a><span class="dim"> | </span>${linkList()}</p></div></header>
+      <ul class="tags" aria-label="Topics">${profile.tags.map((tag) => `<li>${esc(tag)}</li>`).join('')}</ul>
       <p class="tagline">${esc(profile.tagline)}</p>${profile.bio.map((text) => `<p>${esc(text)}</p>`).join('')}
       <h2># featured</h2><div class="featured">${profile.projects.filter((project) => project.tier === FEATURED_TIER).map(renderCard).join('')}</div>
       <h2># focus</h2><p>${profile.focus.map((item) => esc(item)).join('<span class="dim"> / </span>')}</p>

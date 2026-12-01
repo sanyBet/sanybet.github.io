@@ -8,11 +8,13 @@ window.PROFILE = {
   ensHref: 'https://etherscan.io/address/0xA9b5d781aeFe032aae865e6c3f20432d5880ccbA',
   role: 'PhD student, AI & Web3.0 security',
   affiliation: 'School of Cryptology, East China Normal University',
-  tagline: 'I measure how DeFi protocols fail, and build the low-latency systems that trade on them.',
+  tagline: 'I work on the security of AI and Web3.0 systems, as a researcher and as an engineer who runs them in production.',
   bio: [
-    'My research is empirical: replay real swaps against archive state, count what users actually lost, then explain why.',
-    'Outside the papers I run my own Base and Ethereum archive nodes, write execution contracts in Solidity, and build agent tooling that keeps long research projects honest.',
+    'My research follows two lines. In Web3.0 security I measure DeFi protocols and on-chain fraud. In AI security I study how to protect models and agents that run on infrastructure their owners do not control, from model confidentiality in trusted execution environments to authorization for LLM agents.',
+    'On the industry side I co-founded LeLink, where I design and operate production systems: low-latency on-chain execution engines, self-hosted archive nodes and a multi-upstream LLM gateway. Running these systems supplies the data and the threat models for my research, and the research feeds back into how they are built.',
   ],
+  // Ordered like the file tree: research, then systems, then infra.
+  tags: ['DeFi security', 'MEV', 'TEE-based LLM security', 'DeFi sniper', 'Decentralized GPU'],
   focus: ['AI security', 'Web3.0 security', 'TEE-Shielded LLM Partition (TSLP)'],
   background: [
     { when: '2026-now', what: 'PhD student, School of Cryptology', where: ['East China Normal University. Advisors: ', { text: 'Haifeng Qian', href: 'https://dblp.org/pid/61/6767.html' }, ' and ', { text: 'Yu Yu', href: 'https://yuyu.hk/' }] },

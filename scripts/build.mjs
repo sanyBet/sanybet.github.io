@@ -38,6 +38,8 @@ function renderProject(project) {
 
 const rich = (value) => [].concat(value).map((part) => (typeof part === 'string' ? esc(part) : externalLink(part.href, part.text))).join('');
 
+// The nickname in parentheses sits closer to the first name than a full monospace space allows.
+const headingName = (name) => esc(name).replace(/ (\([^)]*\))/, '<span class="aka">$1</span>');
 function renderStatic(profile) {
   const links = profile.links.map((link) => externalLink(link.href, link.label)).join(' | ');
   const groups = profile.groups.map((group) => `<h2># ${esc(group.label.toLowerCase())}</h2>
@@ -48,9 +50,10 @@ ${profile.projects.filter((project) => project.group === group.id).map(renderPro
   const contact = profile.links.map((link) => `<dt>${esc(link.key)}</dt><dd>${externalLink(link.href, link.value)}</dd>`).join('');
   return `<div class="static">
 <header class="hero"><img src="assets/avatar-punk.svg" width="112" height="112" alt="Pixel-art portrait of ${esc(profile.name)}">
-<div><h1>${esc(profile.name)}</h1>
+<div><h1>${headingName(profile.name)}</h1>
 <p class="role">${esc(profile.role)}<br><span class="dim">${esc(profile.affiliation)}</span></p>
 <p class="links">${externalLink(profile.ensHref, profile.ens)} | ${links}</p></div></header>
+<ul class="tags">${profile.tags.map((tag) => `<li>${esc(tag)}</li>`).join('')}</ul>
 <p class="tagline">${esc(profile.tagline)}</p>
 ${profile.bio.map((text) => `<p>${esc(text)}</p>`).join('\n')}
 <h2># focus</h2><p>${profile.focus.map((item) => esc(item)).join(' / ')}</p>

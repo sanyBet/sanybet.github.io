@@ -188,3 +188,7 @@ html:not(.js) .panes { grid-template-columns: minmax(0, 1fr); grid-template-rows
 .more[open] summary::before { content: '- '; }
 .more .index { margin-top: 6px; }
 .card-dir { display: flex; justify-content: space-between; }
+.view h1 .aka { margin-left: 0.18em; font-weight: 500; }
+.tags { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 20px; max-width: 84ch; }
+.tags li { border: 1px solid var(--rule); color: var(--cyan); padding: 0 1ch; font-size: 0.92em; white-space: nowrap; }
+.tags li::before { content: '#'; color: var(--dim); }

@@ -27,6 +27,7 @@ profile.projects.forEach((project) => {
 expect(html.includes(profile.ens), `index.html does not mention ${profile.ens}`);
 // every section of the fallback, not only the project list
 profile.links.forEach((link) => expect(html.includes(`>${esc(link.value)}</a>`), `static fallback is missing contact record ${link.key}`));
+profile.tags.forEach((tag) => expect(html.includes(`<li>${esc(tag)}</li>`), `static fallback is missing tag ${tag}`));
 profile.focus.forEach((item) => expect(html.includes(esc(item)), `static fallback is missing focus item ${item}`));
 profile.toolkit.forEach((row) => expect(html.includes(esc(row.items.join(', '))), `static fallback is missing toolkit area ${row.area}`));
 profile.background.forEach((entry) => expect(html.includes(esc(entry.what)), `static fallback is missing background entry ${entry.what}`));
