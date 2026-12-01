@@ -44,42 +44,39 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
-  # Pins dist/ to two IPFS providers and reports the CID. No private key lives in CI:
+  # Pins dist/ to IPFS as a directory and reports the CID. No private key lives in CI:
   # the name owner sets the ENS contenthash to this CID by signing in their own wallet.
+  # Plain directory upload is used because Pinata's free plan rejects CAR uploads.
   ipfs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
       - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
-      - name: Check provider credentials
-        run: |
-          # Reports only the shape of the token and the HTTP status, never the value.
-          token_parts="$(printf '%s' "$OMNIPIN_PINATA_TOKEN" | tr -cd '.' | wc -c)"
-          echo "pinata token: length=${#OMNIPIN_PINATA_TOKEN} dots=${token_parts} jwt_prefix=$([ "${OMNIPIN_PINATA_TOKEN:0:3}" = "eyJ" ] && echo yes || echo no)"
-          echo "lighthouse token: length=${#OMNIPIN_LIGHTHOUSE_TOKEN}"
-          status="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $OMNIPIN_PINATA_TOKEN" https://api.pinata.cloud/data/testAuthentication)"
-          echo "pinata testAuthentication: HTTP ${status}"
-        env:
-          OMNIPIN_PINATA_TOKEN: ${{ secrets.OMNIPIN_PINATA_TOKEN }}
-          OMNIPIN_LIGHTHOUSE_TOKEN: ${{ secrets.OMNIPIN_LIGHTHOUSE_TOKEN }}
       - name: Pin to IPFS
         run: |
-          set -o pipefail
-          npx --yes omnipin@4.0.1 deploy dist --strict --providers=Pinata,Lighthouse | tee omnipin.log
-          cid="$(grep -oE 'baf[a-z2-7]{50,}' omnipin.log | head -1)"
-          if [ -z "$cid" ]; then echo "error: no CID found in omnipin output" >&2; exit 1; fi
+          set -euo pipefail
+          # Reports only the shape of the token, never the value.
+          echo "pinata token: length=${#PINATA_JWT} jwt_prefix=$([ "${PINATA_JWT:0:3}" = "eyJ" ] && echo yes || echo no)"
+          upload_args=()
+          while IFS= read -r file; do
+            upload_args+=(-F "file=@dist/${file};filename=site/${file}")
+          done < <(cd dist && find . -type f | sed 's#^\./##' | sort)
+          response="$(curl -sS --fail-with-body -H "Authorization: Bearer ${PINATA_JWT}" "${upload_args[@]}" \
+            -F 'pinataOptions={"cidVersion":1}' -F 'pinataMetadata={"name":"create2.eth"}' \
+            https://api.pinata.cloud/pinning/pinFileToIPFS)" || { echo "error: Pinata upload failed: ${response}" >&2; exit 1; }
+          cid="$(printf '%s' "${response}" | jq -r '.IpfsHash // empty')"
+          if [ -z "${cid}" ]; then echo "error: no CID in Pinata response: ${response}" >&2; exit 1; fi
+          echo "pinned ${cid}"
           {
             echo "### Pinned"
             echo "Set the content hash of create2.eth to:"
             echo
-            echo "\`ipfs://$cid\`"
+            echo "\`ipfs://${cid}\`"
+            echo
+            echo "Public gateways can take about 25 minutes to find a new CID."
           } >> "$GITHUB_STEP_SUMMARY"
         env:
-          OMNIPIN_PINATA_TOKEN: ${{ secrets.OMNIPIN_PINATA_TOKEN }}
-          OMNIPIN_LIGHTHOUSE_TOKEN: ${{ secrets.OMNIPIN_LIGHTHOUSE_TOKEN }}
+          PINATA_JWT: ${{ secrets.OMNIPIN_PINATA_TOKEN }}
