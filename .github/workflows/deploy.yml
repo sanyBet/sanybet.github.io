@@ -3,6 +3,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Pin to IPFS but do not send the ENS transaction
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -60,9 +65,10 @@ jobs:
           name: dist
           path: dist
       - name: Pin to IPFS and update contenthash
-        run: npx --yes omnipin@4.0.1 deploy dist --strict --providers=Pinata,Lighthouse --ens "$OMNIPIN_ENS"
+        run: npx --yes omnipin@4.0.1 deploy dist --strict --providers=Pinata,Lighthouse --ens "$OMNIPIN_ENS" $DRY_RUN_FLAG
         env:
           OMNIPIN_ENS: ${{ vars.OMNIPIN_ENS }}
+          DRY_RUN_FLAG: ${{ inputs.dry_run && '--dry-run' || '' }}
           OMNIPIN_PINATA_TOKEN: ${{ secrets.OMNIPIN_PINATA_TOKEN }}
           OMNIPIN_LIGHTHOUSE_TOKEN: ${{ secrets.OMNIPIN_LIGHTHOUSE_TOKEN }}
           OMNIPIN_PK: ${{ secrets.OMNIPIN_PK }}

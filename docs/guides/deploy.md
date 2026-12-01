@@ -12,7 +12,7 @@ status: active
 ## 约束
 - 站点零运行时依赖、零第三方加载；唯一外连是 `src/assets/data.js` 里的公共 RPC，改它必须同步改 `src/index.html` 的 CSP `connect-src`。
 - 页面不允许内联脚本、内联样式和 `style=` 属性（CSP 会拦截），`npm run check` 会检查。
-- 持有域名的钱包私钥不进 CI；CI 只用一个仅有 `ROLE_SET_CONTENTHASH` 权限的部署密钥。
+- CI 的 `OMNIPIN_PK` 即域名持有钱包的私钥（hyang 的决定）；该钱包不宜存放大额资产，`omnipin` 版本在工作流里固定，升级前先看变更。
 - 论文处于匿名评审期间，`data.js` 只写研究方向，不写标题、工具名和结果数字。
 
 ## 方案
@@ -30,9 +30,9 @@ status: active
 2. 仓库 Settings → Pages → Source 改为 "GitHub Actions"。
 3. 注册 Pinata，创建只含 pinning 权限的 API key，JWT 存为 Secret `OMNIPIN_PINATA_TOKEN`。
 4. 注册 Lighthouse，在 "API Key" 页生成 key，存为 Secret `OMNIPIN_LIGHTHOUSE_TOKEN`（Filebase 的 pin 接口需付费，不用）。
-5. 运行 `scripts/setup_deploy_key.sh` 生成部署账户：私钥写入 `~/.secrets/create2-eth-profile/deploy.env`（0600）并存为 Secret `OMNIPIN_PK`，只打印地址。向该地址转入少量 ETH 付 gas。
-6. 用持有域名的钱包对域名当前的 resolver 调用 `grantRootRoles(256, <部署账户地址>)`（256 即 `ROLE_SET_CONTENTHASH`）。`create2.eth` 注册时已自带 ENSv2 permissioned resolver，持有者拥有全部角色，所以只需这一笔交易，不换 resolver、不丢记录。撤销用 `revokeRootRoles(256, <地址>)`。
-7. 设置仓库变量 `OMNIPIN_ENS=create2.eth`，手动触发一次 Deploy。
+5. 把持有域名的钱包私钥存为 Secret `OMNIPIN_PK`（在 GitHub 网页的 Secrets 页面粘贴）。2026-12-01 由 hyang 决定：部署账户与域名持有账户统一，不单独管理部署密钥。
+6. 无需授权交易：域名持有者在 resolver 上已有全部角色。代价是该私钥泄露时域名和钱包资产一并受影响；如需降低风险，改用 `scripts/setup_deploy_key.sh` 生成独立账户，并由持有者对 resolver 调用 `grantRootRoles(256, <地址>)`。
+7. 设置仓库变量 `OMNIPIN_ENS=create2.eth`，先手动触发一次勾选 `dry_run` 的 Deploy，通过后再正式触发。
 
 Secret 建议放在名为 `ens` 的 Environment 下，并限制只允许 `main` 分支使用。
 
