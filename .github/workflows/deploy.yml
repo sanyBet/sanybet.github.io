@@ -3,11 +3,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: Pin to IPFS but do not send the ENS transaction
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -49,13 +44,11 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
-  # Pins dist/ to two IPFS providers and points the ENS contenthash at the new CID.
-  # Skipped until the OMNIPIN_ENS repository variable is set (see docs/guides/deploy.md).
-  ens:
+  # Pins dist/ to two IPFS providers and reports the CID. No private key lives in CI:
+  # the name owner sets the ENS contenthash to this CID by signing in their own wallet.
+  ipfs:
     needs: build
-    if: vars.OMNIPIN_ENS != ''
     runs-on: ubuntu-latest
-    environment: ens
     steps:
       - uses: actions/setup-node@v7
         with:
@@ -64,11 +57,18 @@ jobs:
         with:
           name: dist
           path: dist
-      - name: Pin to IPFS and update contenthash
-        run: npx --yes omnipin@4.0.1 deploy dist --strict --providers=Pinata,Lighthouse --ens "$OMNIPIN_ENS" $DRY_RUN_FLAG
+      - name: Pin to IPFS
+        run: |
+          set -o pipefail
+          npx --yes omnipin@4.0.1 deploy dist --strict --providers=Pinata,Lighthouse | tee omnipin.log
+          cid="$(grep -oE 'baf[a-z2-7]{50,}' omnipin.log | head -1)"
+          if [ -z "$cid" ]; then echo "error: no CID found in omnipin output" >&2; exit 1; fi
+          {
+            echo "### Pinned"
+            echo "Set the content hash of create2.eth to:"
+            echo
+            echo "\`ipfs://$cid\`"
+          } >> "$GITHUB_STEP_SUMMARY"
         env:
-          OMNIPIN_ENS: ${{ vars.OMNIPIN_ENS }}
-          DRY_RUN_FLAG: ${{ inputs.dry_run && '--dry-run' || '' }}
           OMNIPIN_PINATA_TOKEN: ${{ secrets.OMNIPIN_PINATA_TOKEN }}
           OMNIPIN_LIGHTHOUSE_TOKEN: ${{ secrets.OMNIPIN_LIGHTHOUSE_TOKEN }}
-          OMNIPIN_PK: ${{ secrets.OMNIPIN_PK }}
