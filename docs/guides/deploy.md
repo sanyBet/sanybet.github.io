@@ -30,9 +30,8 @@ status: active
 2. 仓库 Settings → Pages → Source 改为 "GitHub Actions"。
 3. 注册 Pinata，创建只含 pinning 权限的 API key，JWT 存为 Secret `OMNIPIN_PINATA_TOKEN`。
 4. 注册 Lighthouse，在 "API Key" 页生成 key，存为 Secret `OMNIPIN_LIGHTHOUSE_TOKEN`（Filebase 的 pin 接口需付费，不用）。
-5. 本机 `cast wallet new` 生成部署账户，私钥存为 Secret `OMNIPIN_PK`，转入少量 ETH 付 gas。
-6. 先记下域名现有记录（ETH 地址、头像、text records），再用持有域名的钱包在本机执行授权（先 `--dry-run`）：
-   `omnipin resolver-setup create2.eth --role-address <部署账户地址>`。该命令可能部署新 resolver，新 resolver 为空，执行后需重建记录。
+5. 运行 `scripts/setup_deploy_key.sh` 生成部署账户：私钥写入 `~/.secrets/create2-eth-profile/deploy.env`（0600）并存为 Secret `OMNIPIN_PK`，只打印地址。向该地址转入少量 ETH 付 gas。
+6. 用持有域名的钱包对域名当前的 resolver 调用 `grantRootRoles(256, <部署账户地址>)`（256 即 `ROLE_SET_CONTENTHASH`）。`create2.eth` 注册时已自带 ENSv2 permissioned resolver，持有者拥有全部角色，所以只需这一笔交易，不换 resolver、不丢记录。撤销用 `revokeRootRoles(256, <地址>)`。
 7. 设置仓库变量 `OMNIPIN_ENS=create2.eth`，手动触发一次 Deploy。
 
 Secret 建议放在名为 `ens` 的 Environment 下，并限制只允许 `main` 分支使用。
