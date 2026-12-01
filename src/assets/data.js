@@ -174,21 +174,40 @@ window.watchChainHead = function watchChainHead(onUpdate, onOffline) {
   const WEI_PER_GWEI = 1e9;
   let failures = 0;
   let hasSucceeded = false;
-  const hex = (value) => parseInt(value, 16);
-  const fetchHead = () => fetch(RPC_URL, {
+  const HASH_PATTERN = /^0x[0-9a-f]{64}$/;
+  const QUANTITY_PATTERN = /^0x[0-9a-f]+$/;
+  // The RPC is a public third party: every field is checked before it reaches the page.
+  const quantity = (block, field) => {
+    if (typeof block[field] !== 'string' || !QUANTITY_PATTERN.test(block[field])) throw new Error(`RPC block has an invalid ${field}`);
+    return parseInt(block[field], 16);
+  };
+  function parseHead(payload) {
+    const block = payload && payload.result;
+    if (!block || typeof block !== 'object') throw new Error('RPC response has no block');
+    if (typeof block.hash !== 'string' || !HASH_PATTERN.test(block.hash)) throw new Error('RPC block has an invalid hash');
+    if (!Array.isArray(block.transactions)) throw new Error('RPC block has no transaction list');
+    const gasLimit = quantity(block, 'gasLimit');
+    if (gasLimit === 0) throw new Error('RPC block has a zero gasLimit');
+    return {
+      block: quantity(block, 'number'),
+      gasGwei: quantity(block, 'baseFeePerGas') / WEI_PER_GWEI,
+      hash: block.hash,
+      timestamp: quantity(block, 'timestamp'),
+      gasUsed: quantity(block, 'gasUsed'),
+      gasLimit,
+      txCount: block.transactions.length,
+    };
+  }
+  // Starts inside a promise so that a synchronous throw while building the request also reaches the retry path.
+  const fetchHead = () => Promise.resolve().then(() => fetch(RPC_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getBlockByNumber', params: ['latest', false] }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
-  }).then((response) => response.json()).then(({ result }) => ({
-    block: hex(result.number),
-    gasGwei: hex(result.baseFeePerGas) / WEI_PER_GWEI,
-    hash: result.hash,
-    timestamp: hex(result.timestamp),
-    gasUsed: hex(result.gasUsed),
-    gasLimit: hex(result.gasLimit),
-    txCount: result.transactions.length,
-  }));
+  })).then((response) => {
+    if (!response.ok) throw new Error(`RPC answered HTTP ${response.status}`);
+    return response.json();
+  }).then(parseHead);
   function poll() {
     if (document.hidden) return setTimeout(poll, POLL_MS);
     return fetchHead().then((head) => {

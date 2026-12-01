@@ -8,5 +8,5 @@ status: active
 
 ### Guides
 - **name**: deploy
-  **description**: 发布流程：改内容、本地校验、GitHub Pages 镜像、IPFS 双 pin 与 ENS contenthash 更新，以及首次上线需要的账号、密钥和一次性授权；改 CI、换 pin 服务、轮换部署密钥时读取
+  **description**: 发布流程：改内容、本地校验、GitHub Pages 镜像、Pinata 单点 pin、所有者在 ENS App 手动更新 contenthash 并签名，以及各 pin 服务免费档的实测限制；改 CI、换 pin 服务、发布新版本时读取
   **location**: docs/guides/deploy.md

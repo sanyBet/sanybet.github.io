@@ -124,3 +124,7 @@ kbd { font: inherit; color: var(--amber); border: 1px solid var(--rule); border-
 .static li { padding-left: 2ch; text-indent: -2ch; max-width: 66ch; }
 .static li::before { content: '- '; color: var(--dim); }
 .static .hero img { filter: none; }
+
+/* until the script boots (or without JavaScript) only the static fallback is shown */
+html:not(.js) .tree, html:not(.js) .side, html:not(.js) .prompt, html:not(.js) .status { display: none; }
+html:not(.js) .panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }

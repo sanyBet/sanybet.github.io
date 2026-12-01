@@ -147,7 +147,7 @@ use = [${row.items.map((item) => `<span class="str">"${esc(item)}"</span>`).join
     byId('announce').textContent = announcement;
   }
 
-  function openFile(index) {
+  function openFile(index, isKeyboardMove = false) {
     const hadTreeFocus = byId('tree').contains(document.activeElement);
     const leavingWindow = files[state.index].windowName;
     if (leavingWindow !== files[index].windowName) state.previousWindow = leavingWindow;
@@ -158,7 +158,7 @@ use = [${row.items.map((item) => `<span class="str">"${esc(item)}"</span>`).join
     renderWindows();
     show(file.render(), `opened ${file.path}`);
     document.title = index === 0 ? `${profile.name} (${profile.nameZh}) | ${profile.ens}` : `${file.path.split('/').pop()} | ${profile.name}`;
-    if (matchMedia(MOBILE_QUERY).matches) byId('tree-box').open = false;
+    if (matchMedia(MOBILE_QUERY).matches && !isKeyboardMove) byId('tree-box').open = false;
   }
 
   const routeIndex = () => Math.max(0, files.findIndex((file) => file.route === location.hash.replace(/^#\/?/, '')));
@@ -239,7 +239,7 @@ use = [${row.items.map((item) => `<span class="str">"${esc(item)}"</span>`).join
   function execute(commandLine) {
     const [name, argument] = commandLine.split(/\s+/);
     rememberCommand(commandLine);
-    if (commands[name]) return commands[name](argument, commandLine);
+    if (Object.hasOwn(commands, name)) return commands[name](argument, commandLine);
     return show(`${echo(commandLine)}<p>zsh: command not found: ${esc(name)}</p><p class="dim tip">Type <kbd>help</kbd> to list commands.</p>`, 'command not found');
   }
 
@@ -287,6 +287,7 @@ use = [${row.items.map((item) => `<span class="str">"${esc(item)}"</span>`).join
   function onPromptKey(event) {
     const cli = event.target;
     const isHistoryKey = event.ctrlKey && (event.key === 'p' || event.key === 'n');
+    if (event.key === 'Tab' && event.shiftKey) return hint('');
     if (event.key === 'Tab') { event.preventDefault(); return complete(cli); }
     if (event.key === 'Escape') { cli.blur(); return focusTree(); }
     if (event.ctrlKey && event.key === 'l') { event.preventDefault(); return go(0); }
@@ -298,7 +299,10 @@ use = [${row.items.map((item) => `<span class="str">"${esc(item)}"</span>`).join
     return hint('');
   }
   const wrap = (index) => (index + files.length) % files.length;
-  const focusTree = () => byId('tree').querySelector('[aria-current]').focus();
+  function focusTree() {
+    byId('tree-box').open = true;
+    byId('tree').querySelector('[aria-current]').focus();
+  }
   const TREE_MOVES = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 };
 
   function onTreeKey(event) {
@@ -307,7 +311,12 @@ use = [${row.items.map((item) => `<span class="str">"${esc(item)}"</span>`).join
     event.preventDefault();
     const target = hasMove ? wrap(state.index + TREE_MOVES[event.key]) : (event.key === 'g' ? 0 : files.length - 1);
     history.replaceState(null, '', `#/${files[target].route}`);
-    openFile(target);
+    openFile(target, true);
+  }
+  // A link to the file that is already open changes no hash, so no hashchange fires: reopen it by hand.
+  function onLinkClick(event) {
+    const link = event.target.closest('a[href^="#/"]');
+    if (link && link.getAttribute('href') === location.hash) openFile(routeIndex());
   }
   function onGlobalKey(event) {
     const isTyping = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
@@ -331,6 +340,7 @@ use = [${row.items.map((item) => `<span class="str">"${esc(item)}"</span>`).join
 
   // ---------- boot ----------
   function boot() {
+    document.documentElement.classList.add('js');
     byId('prompt-label').innerHTML = promptHtml;
     byId('side-records').innerHTML = recordRows();
     const mobile = matchMedia(MOBILE_QUERY);
@@ -346,6 +356,7 @@ use = [${row.items.map((item) => `<span class="str">"${esc(item)}"</span>`).join
     byId('cli').addEventListener('keydown', onPromptKey);
     byId('tree').addEventListener('keydown', onTreeKey);
     document.addEventListener('keydown', onGlobalKey);
+    document.addEventListener('click', onLinkClick);
     window.addEventListener('hashchange', () => openFile(routeIndex()));
     openFile(routeIndex());
     renderChain();

@@ -60,15 +60,20 @@ jobs:
           set -euo pipefail
           # Reports only the shape of the token, never the value.
           echo "pinata token: length=${#PINATA_JWT} jwt_prefix=$([ "${PINATA_JWT:0:3}" = "eyJ" ] && echo yes || echo no)"
+          # Build the full file list first, so a failed listing stops the job instead of uploading a partial site.
+          (cd dist && find . -type f | sed 's#^\./##' | sort) > manifest.txt
+          grep -qx 'index.html' manifest.txt || { echo "error: dist has no index.html" >&2; exit 1; }
+          if grep -qvE '^[A-Za-z0-9._/-]+$' manifest.txt; then echo "error: unsupported characters in a file name" >&2; exit 1; fi
+          echo "uploading $(wc -l < manifest.txt) files"
           upload_args=()
           while IFS= read -r file; do
             upload_args+=(-F "file=@dist/${file};filename=site/${file}")
-          done < <(cd dist && find . -type f | sed 's#^\./##' | sort)
+          done < manifest.txt
           response="$(curl -sS --fail-with-body -H "Authorization: Bearer ${PINATA_JWT}" "${upload_args[@]}" \
             -F 'pinataOptions={"cidVersion":1}' -F 'pinataMetadata={"name":"create2.eth"}' \
             https://api.pinata.cloud/pinning/pinFileToIPFS)" || { echo "error: Pinata upload failed: ${response}" >&2; exit 1; }
           cid="$(printf '%s' "${response}" | jq -r '.IpfsHash // empty')"
-          if [ -z "${cid}" ]; then echo "error: no CID in Pinata response: ${response}" >&2; exit 1; fi
+          if ! [[ "${cid}" =~ ^b[a-z2-7]{58}$ ]]; then echo "error: no CIDv1 in Pinata response: ${response}" >&2; exit 1; fi
           echo "pinned ${cid}"
           {
             echo "### Pinned"

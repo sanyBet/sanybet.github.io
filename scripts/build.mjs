@@ -35,6 +35,8 @@ function renderStatic(profile) {
 ${profile.projects.filter((project) => project.group === group.id).map(renderProject).join('\n')}`).join('\n');
   const background = profile.background.map((entry) =>
     `<dt>${esc(entry.when)}</dt><dd>${esc(entry.what)} <span class="dim">${esc(entry.where)}</span></dd>`).join('');
+  const toolkit = profile.toolkit.map((row) => `<dt>${esc(row.area.toLowerCase())}</dt><dd>${esc(row.items.join(', '))}</dd>`).join('');
+  const contact = profile.links.map((link) => `<dt>${esc(link.key)}</dt><dd>${externalLink(link.href, link.value)}</dd>`).join('');
   return `<div class="static">
 <header class="hero"><img src="assets/avatar-punk.svg" width="112" height="112" alt="Pixel-art portrait of ${esc(profile.name)}">
 <div><h1>${esc(profile.name)} <span lang="zh">${esc(profile.nameZh)}</span></h1>
@@ -42,8 +44,11 @@ ${profile.projects.filter((project) => project.group === group.id).map(renderPro
 <p class="links"><span class="amber">${esc(profile.ens)}</span> | ${links}</p></div></header>
 <p class="tagline">${esc(profile.tagline)}</p>
 ${profile.bio.map((text) => `<p>${esc(text)}</p>`).join('\n')}
+<h2># focus</h2><p>${profile.focus.map((item) => esc(item)).join(' / ')}</p>
 ${groups}
 <h2># background</h2><dl class="kv">${background}</dl>
+<h2># toolkit</h2><dl class="kv wide">${toolkit}</dl>
+<h2># contact</h2><dl class="kv wide">${contact}</dl>
 </div>`;
 }
 
@@ -53,7 +58,7 @@ function build() {
   cpSync(SRC_DIR, DIST_DIR, { recursive: true });
   const template = readFileSync(join(SRC_DIR, 'index.html'), 'utf8');
   if (!template.includes(STATIC_MARKER)) throw new Error(`src/index.html is missing the ${STATIC_MARKER} marker`);
-  writeFileSync(join(DIST_DIR, 'index.html'), template.replace(STATIC_MARKER, renderStatic(profile)));
+  writeFileSync(join(DIST_DIR, 'index.html'), template.replace(STATIC_MARKER, () => renderStatic(profile)));
   writeFileSync(join(DIST_DIR, '.nojekyll'), '');
   console.log(`built dist/ for ${profile.ens}: ${profile.projects.length} projects`);
 }
