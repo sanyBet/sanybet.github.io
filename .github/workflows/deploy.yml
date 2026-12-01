@@ -57,6 +57,17 @@ jobs:
         with:
           name: dist
           path: dist
+      - name: Check provider credentials
+        run: |
+          # Reports only the shape of the token and the HTTP status, never the value.
+          token_parts="$(printf '%s' "$OMNIPIN_PINATA_TOKEN" | tr -cd '.' | wc -c)"
+          echo "pinata token: length=${#OMNIPIN_PINATA_TOKEN} dots=${token_parts} jwt_prefix=$([ "${OMNIPIN_PINATA_TOKEN:0:3}" = "eyJ" ] && echo yes || echo no)"
+          echo "lighthouse token: length=${#OMNIPIN_LIGHTHOUSE_TOKEN}"
+          status="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $OMNIPIN_PINATA_TOKEN" https://api.pinata.cloud/data/testAuthentication)"
+          echo "pinata testAuthentication: HTTP ${status}"
+        env:
+          OMNIPIN_PINATA_TOKEN: ${{ secrets.OMNIPIN_PINATA_TOKEN }}
+          OMNIPIN_LIGHTHOUSE_TOKEN: ${{ secrets.OMNIPIN_LIGHTHOUSE_TOKEN }}
       - name: Pin to IPFS
         run: |
           set -o pipefail
