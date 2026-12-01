@@ -11,13 +11,14 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/build.mjs
-      - name: Lighthouse directory upload
+      - name: Pinata directory upload
         run: |
           args=()
           while IFS= read -r file; do
             args+=(-F "file=@dist/${file};filename=site/${file}")
           done < <(cd dist && find . -type f | sed 's#^\./##' | sort)
           curl -sS -w '\nHTTP %{http_code}\n' -H "Authorization: Bearer $TOKEN" "${args[@]}" \
-            'https://upload.lighthouse.storage/api/v0/add?wrap-with-directory=false&cid-version=1' | tail -c 1500
+            -F 'pinataOptions={"cidVersion":1}' -F 'pinataMetadata={"name":"create2.eth"}' \
+            https://api.pinata.cloud/pinning/pinFileToIPFS | tail -c 1500
         env:
-          TOKEN: ${{ secrets.OMNIPIN_LIGHTHOUSE_TOKEN }}
+          TOKEN: ${{ secrets.OMNIPIN_PINATA_TOKEN }}
