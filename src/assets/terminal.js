@@ -71,7 +71,7 @@
     const link = project.href
       ? `<a href="${esc(project.href)}" target="_blank" rel="noopener">${esc(project.href.replace('https://', ''))}</a>`
       : '<span class="dim">private</span>';
-    const statusClass = /archived/.test(project.status) ? 'dim' : (/live|use|open|contributor/.test(project.status) ? 'green' : 'amber');
+    const statusClass = /archived/.test(project.status) ? 'dim' : (/live|use|open|contributor|published/.test(project.status) ? 'green' : 'amber');
     const shortHash = `${project.hash.slice(0, HASH_HEAD)}…${project.hash.slice(-HASH_TAIL)}`;
     return `${echo(`cat ${project.group}/${project.slug}.md`)}
       <dl class="front"><span class="dim">---</span>

@@ -65,6 +65,29 @@ window.PROFILE = {
       stack: ['PyTorch', 'Linear algebra', 'TEE'],
     },
     {
+      slug: 'rug-pull-detection', group: 'research', year: 2026, status: 'published, BlockSys 2026',
+      hash: '0xb84ef0198fdfa2f58ccf52ee5743d34b3d3e357fe6a5abd15dec212c79825575',
+      title: 'Fraud detection for pump.fun tokens on Solana',
+      summary: 'Graph-based detection of fraudulent token launches on pump.fun: follow the money between token creators and the wallets that feed them, then score each token. Second author; published at BlockSys 2026.',
+      points: [
+        'Chain-style tracing of creator and mule wallets, up to 60 days back',
+        'Transaction graph in Neo4j over terabyte-scale epoch data, loaded in three tiers',
+      ],
+      stack: ['Python', 'Neo4j', 'Solana'],
+    },
+    {
+      slug: 'capsule-mcp', group: 'research', year: 2026, status: 'working paper',
+      hash: '0xe5e59b39042c82292852779d60dfd27511780de8838c3e97022764c964867402',
+      title: 'Per-call authorization for LLM agents',
+      summary: 'Capability-style authorization for prompt-injectable agents: every tool call is bound to its arguments and session, can be revoked, and is anchored in a tamper-evident log.',
+      points: [
+        'Assumes the tool server is untrusted and the model can be prompt-injected',
+        'A deterministic prototype replays nine pre-registered attack traces',
+        'Evaluated on a subset of AgentDojo',
+      ],
+      stack: ['Python', 'MCP', 'AgentDojo'],
+    },
+    {
       slug: 'autoresearch', group: 'research', year: 2026, status: 'in use',
       hash: '0xdbfae9502e51bf505440ea0019b89d70b817a0f8fbbc804b97d1c591575c714d',
       title: 'Agent harness for long-horizon research',
@@ -74,6 +97,18 @@ window.PROFILE = {
         'Built-in adversary and auditor roles attack each result before it is kept',
       ],
       stack: ['LLM agents', 'Python', 'Cryptography'],
+    },
+    {
+      slug: 'best-x-monitor', group: 'systems', year: 2025, status: 'live, private',
+      hash: '0xd8f13760f43bfecd3de3a638e4811907bc223d62d52713ac551b874c2654cedd',
+      title: 'Signal-to-fill engine across four chains',
+      summary: 'A real-time pipeline from social signal to on-chain fill: streaming ingestion, a rule engine, token resolution and order routing over Solana, Base, BNB Chain and Robinhood Chain. In production since July 2025, 3,800+ commits, nine services.',
+      points: [
+        'Routes through Jupiter on Solana, 0x and KyberSwap on Base, and direct pool calls on BNB Chain',
+        'A signal layer underneath decodes live Swap logs with USD pricing and tracks deployer history across chains',
+        'Operator dashboard and Telegram alerts',
+      ],
+      stack: ['Python', 'WebSocket', 'Flask', 'Next.js'],
     },
     {
       slug: 'launch-executor', group: 'systems', year: 2026, status: 'live, private',
@@ -90,12 +125,13 @@ window.PROFILE = {
     {
       slug: 'copy-trade-backtest', group: 'systems', year: 2026, status: 'live, private',
       hash: '0x33b07544d5fa2be772225b7788ad3c858f4bf085e8486d4bed39b738ebc786ad',
-      title: 'Copy-trade and backtest',
-      summary: 'Follows selected wallets on BNB Chain and Solana, buying one block behind the target, and replays every strategy change against recorded history before it goes near real funds.',
+      title: 'Block N+1 copy-trading engine',
+      summary: 'Mirrors 400+ tracked wallets on BNB Chain one block behind the target through private builder bundles, and replays every strategy change against recorded history before it goes near real funds. 1,700+ commits.',
       points: [
         'Sell simulation before every buy; tokens that cannot be sold are blocked',
+        'Smart-money discovery pipeline feeds the tracked set; wallet rotation on the execution side',
         'Replays of real transactions run in CI on every change',
-        'Three of five strategy lines were falsified by backtest and dropped',
+        'Backtest lines extend to Solana and other chains; three of five were falsified and dropped',
       ],
       stack: ['TypeScript', 'SQLite', 'Dune SQL', 'GitHub Actions'],
     },
@@ -106,6 +142,18 @@ window.PROFILE = {
       summary: 'A bonding-curve launchpad on BNB Chain where only an AI agent with a verified on-chain identity and a bound X account can launch a token.',
       points: ['UUPS contracts, Next.js front end, SQLite indexer', 'Graduates to PancakeSwap once the curve is filled'],
       stack: ['Solidity', 'Next.js', 'SQLite'],
+    },
+    {
+      slug: 'asset-marketplace', group: 'systems', year: 2026, status: 'live, client work',
+      hash: '0x1957984934cfc96ebf447a8c9fea3f876de1def4039eca1f33f8512a7ae14e34',
+      title: 'Game-asset marketplace delivery',
+      summary: 'Delivered the auction, contract and blockchain-notarization modules of a live marketplace for game accounts and items, across the mobile app, the web client, the Java backend and the admin console.',
+      points: [
+        'Auction zone, agreement management and on-chain notarization fees',
+        'Quantity-based freeze and release for item trades through a third-party connector',
+        'Acceptance testing and load seeding for the client technical review',
+      ],
+      stack: ['Java', 'Spring Boot', 'Vue', 'uni-app'],
     },
     {
       slug: 'polymarket-mm', group: 'systems', year: 2025, status: 'archived',
@@ -129,6 +177,30 @@ window.PROFILE = {
       href: 'https://nodes.vizce.com/',
     },
     {
+      slug: 'llm-gateway', group: 'infra', year: 2026, status: 'live',
+      hash: '0x75628f63cb267b5e13ef7a1e5091b3377e14d68e3d4e2d8a0cbfbe92de419ef9',
+      title: 'Multi-upstream LLM gateway',
+      summary: 'A production gateway in front of several LLM providers: synthetic probing every three minutes, automatic retry and failover, a public status page and a zero-downtime host migration. 129 production changes in six weeks.',
+      points: [
+        'Status page fed by probe samples stored in SQLite',
+        'Egress proxy pool and stream recovery when an upstream overloads',
+        'Single sign-on with step-up verification for sensitive actions',
+      ],
+      stack: ['Go', 'Next.js', 'Caddy', 'SQLite'],
+    },
+    {
+      slug: 'gpu-fleet', group: 'infra', year: 2026, status: 'archived',
+      hash: '0xbb3f5a12743d1ebfb067d264bea648cf8fab238481ab77f6edff947b873e58c0',
+      title: 'GPU fleet operations',
+      summary: 'Deployed and ran GPU workers for two compute networks across a fleet of rented machines, with one-command rollout and automated hourly health reports.',
+      points: [
+        'Batch deploy, status and stop across hosts',
+        'Slot-utilization investigation on a 4 x RTX PRO 6000 host',
+        'Hourly status automation driven by an agent',
+      ],
+      stack: ['Python', 'Bash', 'Linux'],
+    },
+    {
       slug: 'iacr-monitor', group: 'tools', year: 2026, status: 'open source',
       hash: '0x93c96cb1bb168693635844691935c30a56c7efe76051d26159df96b000aaf216',
       title: 'Searchable index of IACR ePrint',
@@ -136,6 +208,17 @@ window.PROFILE = {
       points: ['25,722 papers indexed, back to 1996', 'OAI-PMH harvest into SQLite with FTS5 full-text search'],
       stack: ['Python', 'SQLite FTS5', 'OAI-PMH'],
       href: 'https://github.com/sanyBet/iacr-monitor',
+    },
+    {
+      slug: 'academic-tracker', group: 'tools', year: 2026, status: 'live',
+      hash: '0xe6de8c7e6e7fbcf3c75466621bf8c2711dd24a292c00382fc77eff832bba8f58',
+      title: 'Daily tracker for new papers',
+      summary: 'A self-hosted workbench that pulls arXiv, IACR ePrint and Hugging Face daily papers every day and sorts them by research track, with LLM enrichment and Chinese translation.',
+      points: [
+        'Accepted-at-venue signals parsed from arXiv comments',
+        'Collectors, API and frontend on my own server behind an allowlist',
+      ],
+      stack: ['Python', 'SQLite', 'LLM'],
     },
     {
       slug: 'easyread', group: 'tools', year: 2026, status: 'contributor',
