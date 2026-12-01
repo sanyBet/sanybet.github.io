@@ -1,0 +1,23 @@
+name: Probe
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/build.mjs
+      - name: Lighthouse directory upload
+        run: |
+          args=()
+          while IFS= read -r file; do
+            args+=(-F "file=@dist/${file};filename=site/${file}")
+          done < <(cd dist && find . -type f | sed 's#^\./##' | sort)
+          curl -sS -w '\nHTTP %{http_code}\n' -H "Authorization: Bearer $TOKEN" "${args[@]}" \
+            'https://upload.lighthouse.storage/api/v0/add?wrap-with-directory=false&cid-version=1' | tail -c 1500
+        env:
+          TOKEN: ${{ secrets.OMNIPIN_LIGHTHOUSE_TOKEN }}
