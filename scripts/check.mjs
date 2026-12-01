@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 const DIST_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const ALLOWED_ORIGIN = 'https://ethereum-rpc.publicnode.com';
-const MAX_SITE_BYTES = 500 * 1024;
+const MAX_SITE_BYTES = 1500 * 1024;
 const failures = [];
 const expect = (condition, message) => { if (!condition) failures.push(message); };
 
@@ -30,6 +30,9 @@ profile.links.forEach((link) => expect(html.includes(`>${esc(link.value)}</a>`),
 profile.focus.forEach((item) => expect(html.includes(esc(item)), `static fallback is missing focus item ${item}`));
 profile.toolkit.forEach((row) => expect(html.includes(esc(row.items.join(', '))), `static fallback is missing toolkit area ${row.area}`));
 profile.background.forEach((entry) => expect(html.includes(esc(entry.what)), `static fallback is missing background entry ${entry.what}`));
+profile.projects.forEach((project) => (project.shots || []).forEach((shot) =>
+  expect(existsSync(join(DIST_DIR, shot.src)), `project ${project.slug} references missing image ${shot.src}`)));
+profile.projects.forEach((project) => expect([1, 2, 3].includes(project.tier), `project ${project.slug} has no valid tier`));
 // the status bar opens the first file of each group, so an empty group breaks boot
 profile.groups.forEach((group) => expect(profile.projects.some((project) => project.group === group.id), `group ${group.id} has no project`));
 expect(!html.includes('<!--STATIC-->'), 'static marker was not replaced');

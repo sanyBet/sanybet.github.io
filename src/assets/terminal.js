@@ -12,6 +12,8 @@
   const TRACE_EVENT = 'Note';
   const HASH_HEAD = 6;
   const HASH_TAIL = 4;
+  const FEATURED_TIER = 1;
+  const LISTED_TIER = 2;
   const groupOf = (project) => profile.groups.find((group) => group.id === project.group);
   const promptHtml = `<span class="green">${esc(profile.handle)}<span class="prompt-host">@${esc(profile.ens)}</span></span> <span class="cyan">~</span> %`;
   const state = { index: 0, previousWindow: null, head: null, isOffline: false, history: loadHistory(), historyPos: -1, lastTab: '' };
@@ -37,10 +39,22 @@
   const linkList = () => profile.links.map((link) =>
     `<a href="${esc(link.href)}" target="_blank" rel="noopener">${esc(link.label.toLowerCase())}</a>`).join('<span class="dim"> | </span>');
 
+  function renderCard(project) {
+    const lead = project.metrics ? project.metrics.slice(0, 2).map(([value, label]) => `<span><b>${esc(value)}</b> ${esc(label)}</span>`).join('') : `<span>${esc(project.status)}</span>`;
+    return `<a class="card" href="#/${esc(project.group)}/${esc(project.slug)}"><span class="card-dir">${esc(project.group)}/</span>
+      <strong>${esc(project.title)}</strong><span class="card-sum">${esc(project.summary.split('. ')[0])}.</span><span class="card-lead">${lead}</span></a>`;
+  }
   function renderReadme() {
-    const workRows = profile.groups.map((group) => `<div class="group">${esc(group.id)}/</div>` + profile.projects
-      .filter((project) => project.group === group.id).map((project) => `<a class="row" href="#/${esc(group.id)}/${esc(project.slug)}"><span>${esc(project.slug)}.md</span>
-          <span class="dim">${esc(project.title)}</span></a>`).join('')).join('');
+    const row = (project) => `<a class="row" href="#/${esc(project.group)}/${esc(project.slug)}"><span>${esc(project.slug)}.md</span>
+          <span class="dim">${esc(project.title)}</span></a>`;
+    const listed = profile.projects.filter((project) => project.tier <= LISTED_TIER);
+    const folded = profile.projects.filter((project) => project.tier > LISTED_TIER);
+    const workRows = profile.groups.map((group) => {
+      const members = listed.filter((project) => project.group === group.id);
+      return members.length ? `<div class="group">${esc(group.id)}/</div>${members.map(row).join('')}` : '';
+    }).join('');
+    const moreRows = folded.length ? `<details class="more"><summary>more <span class="dim">(${folded.length} smaller or archived projects)</span></summary>
+      <div class="index">${folded.map(row).join('')}</div></details>` : '';
     const background = profile.background.map((entry) =>
       `<dt>${esc(entry.when)}</dt><dd>${esc(entry.what)} <span class="dim">${esc(entry.where)}</span></dd>`).join('');
     return `${echo('cat README.md')}
@@ -49,8 +63,9 @@
         <p class="role">${esc(profile.role)}<br><span class="dim">${esc(profile.affiliation)}</span></p>
         <p class="links"><span class="amber">${esc(profile.ens)}</span><span class="dim"> | </span>${linkList()}</p></div></header>
       <p class="tagline">${esc(profile.tagline)}</p>${profile.bio.map((text) => `<p>${esc(text)}</p>`).join('')}
+      <h2># featured</h2><div class="featured">${profile.projects.filter((project) => project.tier === FEATURED_TIER).map(renderCard).join('')}</div>
       <h2># focus</h2><p>${profile.focus.map((item) => esc(item)).join('<span class="dim"> / </span>')}</p>
-      <h2># work</h2><div class="index">${workRows}</div>
+      <h2># work</h2><div class="index">${workRows}</div>${moreRows}
       <h2># background</h2><dl class="kv">${background}</dl>`;
   }
 
@@ -67,6 +82,57 @@
       ${lines.map((line) => `<div class="trace-line">${line}</div>`).join('')}</div>`;
   }
 
+  function renderMetrics(project) {
+    if (!project.metrics) return '';
+    return `<dl class="metrics">${project.metrics.map(([value, label]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
+  }
+  function renderDiagram(project) {
+    if (!project.diagram) return '';
+    const stages = project.diagram.stages.map((stage) => `<li class="stage"><span class="stage-name">${esc(stage.name)}</span>
+      <ul>${stage.items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></li>`).join('');
+    return `<h2># architecture</h2><figure class="flow"><ol>${stages}</ol><figcaption>${esc(project.diagram.caption)}</figcaption></figure>`;
+  }
+  function renderShots(project) {
+    if (!project.shots) return '';
+    return `<h2># figures</h2>${project.shots.map((shot) => `<figure class="shot${shot.light ? ' light' : ''}">
+      <img src="${esc(shot.src)}" width="${shot.width}" height="${shot.height}" alt="${esc(shot.alt)}" loading="lazy">
+      <figcaption>${esc(shot.caption)}</figcaption></figure>`).join('')}`;
+  }
+
+  // Architecture figure: lanes of boxes, arrows inside a lane and between lanes. Laid out on a fixed grid.
+  const FIG = { width: 1000, pad: 14, gap: 26, laneGap: 34, boxHeight: 64, labelHeight: 20 };
+  function figureBox(node, left, top, width) {
+    const [title, ...subs] = node;
+    const lines = subs.map((text, row) => `<text class="fig-sub" x="${left + width / 2}" y="${top + 39 + row * 14}">${esc(text)}</text>`).join('');
+    return `<rect class="fig-box" x="${left}" y="${top}" width="${width}" height="${FIG.boxHeight}" rx="3"></rect>
+      <text class="fig-title" x="${left + width / 2}" y="${top + 21}">${esc(title)}</text>${lines}`;
+  }
+  function figureLane(lane, top, isLast) {
+    const inner = FIG.width - FIG.pad * 2;
+    const count = lane.nodes.length;
+    const width = (inner - FIG.gap * (count - 1)) / count;
+    const boxTop = top + FIG.labelHeight + 8;
+    const laneHeight = FIG.labelHeight + FIG.boxHeight + 20;
+    const boxes = lane.nodes.map((node, index) => {
+      const left = FIG.pad + index * (width + FIG.gap);
+      const arrow = index === 0 || lane.parallel ? '' : `<line class="fig-arrow" x1="${left - FIG.gap + 3}" y1="${boxTop + FIG.boxHeight / 2}" x2="${left - 5}" y2="${boxTop + FIG.boxHeight / 2}" marker-end="url(#fig-head)"></line>`;
+      return arrow + figureBox(node, left, boxTop, width);
+    }).join('');
+    const down = isLast ? '' : `<line class="fig-arrow" x1="${FIG.width / 2}" y1="${top + laneHeight + 3}" x2="${FIG.width / 2}" y2="${top + laneHeight + FIG.laneGap - 6}" marker-end="url(#fig-head)"></line>`;
+    return `<rect class="fig-lane${lane.hot ? ' hot' : ''}" x="1" y="${top}" width="${FIG.width - 2}" height="${laneHeight}" rx="4"></rect>
+      <text class="fig-label${lane.hot ? ' hot' : ''}" x="${FIG.pad}" y="${top + 17}">${esc(lane.label)}</text>${boxes}${down}`;
+  }
+  function renderFigure(project) {
+    if (!project.figure) return '';
+    const step = FIG.labelHeight + FIG.boxHeight + 20 + FIG.laneGap;
+    const lanes = project.figure.lanes;
+    const height = lanes.length * step - FIG.laneGap + 2;
+    const body = lanes.map((lane, index) => figureLane(lane, index * step + 1, index === lanes.length - 1)).join('');
+    return `<h2># architecture</h2><figure class="arch"><div class="arch-scroll"><svg viewBox="0 0 ${FIG.width} ${height}" role="img" aria-label="${esc(project.figure.caption)}">
+      <defs><marker id="fig-head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="fig-head" d="M0 0L8 4L0 8z"></path></marker></defs>${body}</svg></div>
+      <figcaption>${esc(project.figure.caption)}</figcaption></figure>`;
+  }
+
   function renderProject(project) {
     const link = project.href
       ? `<a href="${esc(project.href)}" target="_blank" rel="noopener">${esc(project.href.replace('https://', ''))}</a>`
@@ -81,7 +147,7 @@
         <dt>link</dt><dd>${link}</dd>
         <dt>keccak</dt><dd class="dim" title="keccak256 of the file name: ${esc(project.hash)}">${esc(shortHash)}</dd>
       <span class="dim">---</span></dl>
-      <h1>${esc(project.title)}</h1><p class="lede">${esc(project.summary)}</p>${renderTrace(project)}${renderNeighbours(project)}`;
+      <h1>${esc(project.title)}</h1><p class="lede">${esc(project.summary)}</p>${renderMetrics(project)}${renderFigure(project)}${renderDiagram(project)}${renderShots(project)}${renderTrace(project)}${renderNeighbours(project)}`;
   }
 
   function renderNeighbours(project) {

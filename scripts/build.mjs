@@ -24,9 +24,16 @@ const externalLink = (href, text) => `<a href="${esc(href)}" rel="noopener">${es
 function renderProject(project) {
   const title = project.href ? externalLink(project.href, project.title) : esc(project.title);
   const points = project.points.length ? `<ul>${project.points.map((point) => `<li>${esc(point)}</li>`).join('')}</ul>` : '';
+  const metrics = project.metrics ? `<p>${project.metrics.map(([value, label]) => `${esc(value)} ${esc(label)}`).join(' | ')}</p>` : '';
+  const stages = project.diagram
+    ? `<p class="dim">${project.diagram.stages.map((stage) => `${esc(stage.name)}: ${esc(stage.items.join(', '))}`).join(' &rarr; ')}</p>` : '';
+  const shot = (project.shots || []).map((item) =>
+    `<p><img src="${esc(item.src)}" width="${item.width}" height="${item.height}" alt="${esc(item.alt)}" loading="lazy"><br><span class="dim">${esc(item.caption)}</span></p>`).join('');
+  const lanes = project.figure
+    ? `<ul>${project.figure.lanes.map((lane) => `<li>${esc(lane.label)}: ${esc(lane.nodes.map((node) => node[0]).join(', '))}</li>`).join('')}</ul>` : '';
   return `<h3 id="${esc(project.slug)}">${title}</h3>
 <p class="dim">${esc(project.year)}, ${esc(project.status)}, ${esc(project.stack.join(', '))}</p>
-<p>${esc(project.summary)}</p>${points}`;
+<p>${esc(project.summary)}</p>${metrics}${lanes}${stages}${points}${shot}`;
 }
 
 function renderStatic(profile) {
