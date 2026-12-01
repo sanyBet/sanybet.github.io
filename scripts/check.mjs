@@ -33,6 +33,10 @@ profile.background.forEach((entry) => expect(html.includes(esc(entry.what)), `st
 profile.projects.forEach((project) => (project.shots || []).forEach((shot) =>
   expect(existsSync(join(DIST_DIR, shot.src)), `project ${project.slug} references missing image ${shot.src}`)));
 profile.projects.forEach((project) => expect([1, 2, 3].includes(project.tier), `project ${project.slug} has no valid tier`));
+profile.projects.forEach((project, index) => {
+  expect(/^\d{4}-\d{2}$/.test(project.since), `project ${project.slug} has no valid since month`);
+  expect(index === 0 || profile.projects[index - 1].since >= project.since, `project ${project.slug} is out of date order`);
+});
 // the status bar opens the first file of each group, so an empty group breaks boot
 profile.groups.forEach((group) => expect(profile.projects.some((project) => project.group === group.id), `group ${group.id} has no project`));
 expect(!html.includes('<!--STATIC-->'), 'static marker was not replaced');

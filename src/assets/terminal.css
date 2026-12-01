@@ -39,7 +39,6 @@ kbd { font: inherit; color: var(--amber); border: 1px solid var(--rule); border-
 /* viewer */
 .view { max-width: 84ch; }
 .view h1 { font-size: 2.1em; font-weight: 700; line-height: 1.15; color: var(--bright); letter-spacing: -0.03em; }
-.view h1 [lang="zh"] { font-weight: 500; letter-spacing: 0; margin-left: 0.2em; }
 .view h2 { font-size: 1em; font-weight: 500; color: var(--pink); margin: 26px 0 8px; }
 .view p { margin-bottom: 10px; max-width: 66ch; }
 .view pre { font: inherit; white-space: pre-wrap; }
@@ -61,7 +60,7 @@ kbd { font: inherit; color: var(--amber); border: 1px solid var(--rule); border-
 .kv.wide { grid-template-columns: 16ch minmax(0, 1fr); }
 .kv dt { color: var(--dim); }
 .hash { overflow-wrap: anywhere; }
-.index .row { display: grid; grid-template-columns: 32ch minmax(0, 1fr); color: var(--text); text-decoration: none; padding: 0 6px 0 calc(6px + 2ch); margin-inline: -6px; border-radius: 2px; }
+.index .row { display: grid; grid-template-columns: 9ch 40ch minmax(0, 1fr); color: var(--text); text-decoration: none; padding: 0 6px; margin-inline: -6px; border-radius: 2px; }
 .index .row:hover, .index .row:focus-visible { background: var(--sel); }
 .index .row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .front { display: grid; grid-template-columns: 9ch minmax(0, 1fr); column-gap: 1ch; }
@@ -113,7 +112,8 @@ kbd { font: inherit; color: var(--amber); border: 1px solid var(--rule); border-
   .hero { grid-template-columns: 64px 1fr; gap: 14px; align-items: start; } .hero img { width: 64px; height: 64px; }
   .view h1 { font-size: 1.7em; }
   body { font-stretch: 87.5%; font-size: 13px; }
-  .index .row { grid-template-columns: 1fr; padding-block: 3px; }
+  .index .row { grid-template-columns: 8ch minmax(0, 1fr); padding-block: 3px; }
+  .index .row span:nth-child(3) { grid-column: 2; }
   .prompt-host, #clock, .right .sep, #head .gas, .wins .wname { display: none; }
   .status a { padding: 0 1.2ch; }
 }
@@ -187,3 +187,4 @@ html:not(.js) .panes { grid-template-columns: minmax(0, 1fr); grid-template-rows
 .more summary::before { content: '+ '; color: var(--amber); }
 .more[open] summary::before { content: '- '; }
 .more .index { margin-top: 6px; }
+.card-dir { display: flex; justify-content: space-between; }

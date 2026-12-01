@@ -36,32 +36,31 @@
 
   // ---------- renderers ----------
   const echo = (command) => `<div class="cmd">${promptHtml} <span class="typed">${esc(command)}</span></div>`;
+  // Background text is a string or a list of plain strings and { text, href } links.
+  const rich = (value) => [].concat(value).map((part) => (typeof part === 'string' ? esc(part)
+    : `<a href="${esc(part.href)}" target="_blank" rel="noopener">${esc(part.text)}</a>`)).join('');
   const linkList = () => profile.links.map((link) =>
     `<a href="${esc(link.href)}" target="_blank" rel="noopener">${esc(link.label.toLowerCase())}</a>`).join('<span class="dim"> | </span>');
 
   function renderCard(project) {
     const lead = project.metrics ? project.metrics.slice(0, 2).map(([value, label]) => `<span><b>${esc(value)}</b> ${esc(label)}</span>`).join('') : `<span>${esc(project.status)}</span>`;
-    return `<a class="card" href="#/${esc(project.group)}/${esc(project.slug)}"><span class="card-dir">${esc(project.group)}/</span>
+    return `<a class="card" href="#/${esc(project.group)}/${esc(project.slug)}"><span class="card-dir">${esc(project.group)}/<span class="dim">${esc(project.since)}</span></span>
       <strong>${esc(project.title)}</strong><span class="card-sum">${esc(project.summary.split('. ')[0])}.</span><span class="card-lead">${lead}</span></a>`;
   }
   function renderReadme() {
-    const row = (project) => `<a class="row" href="#/${esc(project.group)}/${esc(project.slug)}"><span>${esc(project.slug)}.md</span>
-          <span class="dim">${esc(project.title)}</span></a>`;
-    const listed = profile.projects.filter((project) => project.tier <= LISTED_TIER);
+    const row = (project) => `<a class="row" href="#/${esc(project.group)}/${esc(project.slug)}"><span class="dim">${esc(project.since)}</span>
+          <span><span class="cyan">${esc(project.group)}/</span>${esc(project.slug)}.md</span><span class="dim">${esc(project.title)}</span></a>`;
+    const workRows = profile.projects.filter((project) => project.tier <= LISTED_TIER).map(row).join('');
     const folded = profile.projects.filter((project) => project.tier > LISTED_TIER);
-    const workRows = profile.groups.map((group) => {
-      const members = listed.filter((project) => project.group === group.id);
-      return members.length ? `<div class="group">${esc(group.id)}/</div>${members.map(row).join('')}` : '';
-    }).join('');
     const moreRows = folded.length ? `<details class="more"><summary>more <span class="dim">(${folded.length} smaller or archived projects)</span></summary>
       <div class="index">${folded.map(row).join('')}</div></details>` : '';
     const background = profile.background.map((entry) =>
-      `<dt>${esc(entry.when)}</dt><dd>${esc(entry.what)} <span class="dim">${esc(entry.where)}</span></dd>`).join('');
+      `<dt>${esc(entry.when)}</dt><dd>${esc(entry.what)} <span class="dim">${rich(entry.where)}</span></dd>`).join('');
     return `${echo('cat README.md')}
       <header class="hero"><img src="assets/avatar-punk.svg" width="112" height="112" alt="Pixel-art portrait of ${esc(profile.name)}">
-        <div><h1>${esc(profile.name)} <span lang="zh">${esc(profile.nameZh)}</span></h1>
+        <div><h1>${esc(profile.name)}</h1>
         <p class="role">${esc(profile.role)}<br><span class="dim">${esc(profile.affiliation)}</span></p>
-        <p class="links"><span class="amber">${esc(profile.ens)}</span><span class="dim"> | </span>${linkList()}</p></div></header>
+        <p class="links"><a class="amber" href="${esc(profile.ensHref)}" target="_blank" rel="noopener">${esc(profile.ens)}</a><span class="dim"> | </span>${linkList()}</p></div></header>
       <p class="tagline">${esc(profile.tagline)}</p>${profile.bio.map((text) => `<p>${esc(text)}</p>`).join('')}
       <h2># featured</h2><div class="featured">${profile.projects.filter((project) => project.tier === FEATURED_TIER).map(renderCard).join('')}</div>
       <h2># focus</h2><p>${profile.focus.map((item) => esc(item)).join('<span class="dim"> / </span>')}</p>
@@ -223,7 +222,7 @@ use = [${row.items.map((item) => `<span class="str">"${esc(item)}"</span>`).join
     if (hadTreeFocus) focusTree();
     renderWindows();
     show(file.render(), `opened ${file.path}`);
-    document.title = index === 0 ? `${profile.name} (${profile.nameZh}) | ${profile.ens}` : `${file.path.split('/').pop()} | ${profile.name}`;
+    document.title = index === 0 ? `${profile.name} | ${profile.ens}` : `${file.path.split('/').pop()} | ${profile.name}`;
     if (matchMedia(MOBILE_QUERY).matches && !isKeyboardMove) byId('tree-box').open = false;
   }
 
@@ -282,7 +281,7 @@ use = [${row.items.map((item) => `<span class="str">"${esc(item)}"</span>`).join
 
   const HELP_ROWS = [
     ['ls [dir]', 'list files'], ['tree', 'show the whole tree'], ['cat <file>', 'open a file, e.g. cat node-monitor'],
-    ['open <name>', 'open a file or a link: github, x, telegram, nodes'], ['whoami', 'the one-line answer'],
+    ['open <name>', 'open a file or a link: github, telegram, email'], ['whoami', 'the one-line answer'],
     ['cast block', 'latest Ethereum block, live'], ['clear', 'back to README.md'],
   ];
   const KEY_ROWS = [['/', 'focus the prompt'], ['Esc', 'back to the file tree'], ['j k', 'next, previous file'], ['Tab', 'complete a command or file name'], ['Ctrl-P Ctrl-N', 'command history']];
