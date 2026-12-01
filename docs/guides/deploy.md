@@ -23,13 +23,13 @@ status: active
 | 构建 | `scripts/build.mjs` | 复制 `src/` 到 `dist/`，把全部内容静态渲染进 `index.html`（无 JS 也可读） |
 | 校验 | `scripts/check.mjs` | 静态内容完整、CSP 严格、无第三方加载、体积上限 500 KB |
 | 镜像 | `.github/workflows/deploy.yml` 的 `pages` job | GitHub Pages |
-| 上链 | 同文件 `ens` job | `omnipin@4.0.1`：Pinata 上传，Filebase 复 pin，更新 contenthash；仓库变量 `OMNIPIN_ENS` 为空时跳过 |
+| 上链 | 同文件 `ens` job | `omnipin@4.0.1`：Pinata 上传，Lighthouse 复 pin，更新 contenthash；仓库变量 `OMNIPIN_ENS` 为空时跳过 |
 
 ### 首次上线（一次性）
 1. 在 ENS App 注册 `create2.eth`。
 2. 仓库 Settings → Pages → Source 改为 "GitHub Actions"。
 3. 注册 Pinata，创建只含 pinning 权限的 API key，JWT 存为 Secret `OMNIPIN_PINATA_TOKEN`。
-4. 注册 Filebase，创建 IPFS RPC API key，存为 Secret `OMNIPIN_FILEBASE_TOKEN`。
+4. 注册 Lighthouse，在 "API Key" 页生成 key，存为 Secret `OMNIPIN_LIGHTHOUSE_TOKEN`（Filebase 的 pin 接口需付费，不用）。
 5. 本机 `cast wallet new` 生成部署账户，私钥存为 Secret `OMNIPIN_PK`，转入少量 ETH 付 gas。
 6. 先记下域名现有记录（ETH 地址、头像、text records），再用持有域名的钱包在本机执行授权（先 `--dry-run`）：
    `omnipin resolver-setup create2.eth --role-address <部署账户地址>`。该命令可能部署新 resolver，新 resolver 为空，执行后需重建记录。
@@ -43,4 +43,4 @@ Secret 建议放在名为 `ens` 的 Environment 下，并限制只允许 `main` 
 ## 验证
 - 本地：`npm run check` 输出 `ok: ...`；`npm run preview` 后在 390px 宽度无横向滚动。
 - 上线后：`https://create2.eth.limo/` 可打开；`cast resolver create2.eth` 与 `cast call <resolver> "contenthash(bytes32)" $(cast namehash create2.eth)` 返回新 CID。
-- 未验证项：`--providers=Pinata,Filebase` 的写法取自 omnipin 文档与 `--help`，尚未实跑；首次部署先加 `--dry-run` 确认。
+- 未验证项：`--providers=Pinata,Lighthouse` 的写法取自 omnipin 文档与 `--help`，尚未实跑；首次部署先加 `--dry-run` 确认。

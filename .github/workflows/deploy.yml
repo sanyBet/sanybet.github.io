@@ -60,9 +60,9 @@ jobs:
           name: dist
           path: dist
       - name: Pin to IPFS and update contenthash
-        run: npx --yes omnipin@4.0.1 deploy dist --strict --providers=Pinata,Filebase --ens "$OMNIPIN_ENS"
+        run: npx --yes omnipin@4.0.1 deploy dist --strict --providers=Pinata,Lighthouse --ens "$OMNIPIN_ENS"
         env:
           OMNIPIN_ENS: ${{ vars.OMNIPIN_ENS }}
           OMNIPIN_PINATA_TOKEN: ${{ secrets.OMNIPIN_PINATA_TOKEN }}
-          OMNIPIN_FILEBASE_TOKEN: ${{ secrets.OMNIPIN_FILEBASE_TOKEN }}
+          OMNIPIN_LIGHTHOUSE_TOKEN: ${{ secrets.OMNIPIN_LIGHTHOUSE_TOKEN }}
           OMNIPIN_PK: ${{ secrets.OMNIPIN_PK }}
